@@ -182,7 +182,7 @@ app.get('/', requireLogin, (req, res) => {
 
 app.post('/posts', requireLogin,upload.single('image'), (req, res) => {
   const body = String(req.body.body || '').trim().slice(0, 500);
-  if (!body) {if (!body && !req.file) { 
+   if (!body && !req.file) { 
     const posts = withComments(Q.feedFor.all(req.user.id, req.user.id, req.user.id, req.user.id, req.user.id));
     return res.status(400).send(homePage(req.user, posts, 'Write something first.'));
   }
