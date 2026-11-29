@@ -56,7 +56,7 @@ const Q = {
   neighborDown: db.prepare('SELECT * FROM friends WHERE user_id = ? AND position > ? ORDER BY position ASC LIMIT 1'),
   setPosition: db.prepare('UPDATE friends SET position = ? WHERE id = ?'),
 
-  insertPost: db.prepare('INSERT INTO posts (user_id, body, image) VALUES (?, ?)'),
+  insertPost: db.prepare('INSERT INTO posts (user_id, body, image) VALUES (?,?, ?)'),
   postById: db.prepare('SELECT * FROM posts WHERE id = ?'),
   feedFor: db.prepare(`
     SELECT p.id, p.body, p.created_at, u.username, u.display_name,
