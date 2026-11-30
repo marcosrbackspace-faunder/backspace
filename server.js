@@ -59,7 +59,7 @@ const Q = {
   insertPost: db.prepare('INSERT INTO posts (user_id, body, image) VALUES (?,?, ?)'),
   postById: db.prepare('SELECT * FROM posts WHERE id = ?'),
   feedFor: db.prepare(`
-    SELECT p.id, p.body, p.created_at, u.username, u.display_name,
+    SELECT p.id, p.body, p.image, p.created_at, u.username, u.display_name,
       (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id) AS like_count,
       (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comment_count,
       (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id AND l.user_id = ?) AS liked_by_me,
@@ -72,7 +72,7 @@ const Q = {
     WHERE p.user_id = ? OR p.user_id IN (SELECT friend_id FROM friends WHERE user_id = ?)
     ORDER BY p.id + affinity * 2 DESC LIMIT 50`),
   postsByUser: db.prepare(`
-    SELECT p.id, p.body, p.created_at, u.username, u.display_name,
+    SELECT p.id, p.body, p.image, p.created_at, u.username, u.display_name,
       (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id) AS like_count,
       (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comment_count,
       (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id AND l.user_id = ?) AS liked_by_me
