@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS users (
   display_name TEXT NOT NULL DEFAULT '',
   bio TEXT NOT NULL DEFAULT '',
   theme_color TEXT NOT NULL DEFAULT 'blue',
+ avatar_path TEXT NOT NULL DEFAULT ",
   song_title TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
