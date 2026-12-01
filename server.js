@@ -45,7 +45,7 @@ const Q = {
     updateAvatar: db.prepare('UPDATE users SET avatar_path = ? WHERE id = ?'),
 
   friendsOf: db.prepare(`
-    SELECT u.id, u.username, u.display_name, f.position FROM friends f
+    SELECT u.id, u.username, u.display_name, u.avatar_path, f.position FROM friends f
     JOIN users u ON u.id = f.friend_id
     WHERE f.user_id = ? ORDER BY f.position ASC, f.id ASC`),
   friendRow: db.prepare('SELECT * FROM friends WHERE user_id = ? AND friend_id = ?'),
@@ -60,7 +60,7 @@ const Q = {
   insertPost: db.prepare('INSERT INTO posts (user_id, body, image) VALUES (?,?, ?)'),
   postById: db.prepare('SELECT * FROM posts WHERE id = ?'),
   feedFor: db.prepare(`
-    SELECT p.id, p.body, p.image, p.created_at, u.username, u.display_name,
+    SELECT p.id, p.body, p.image, p.created_at, u.username, u.display_name, u.avatar_path,
       (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id) AS like_count,
       (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comment_count,
       (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id AND l.user_id = ?) AS liked_by_me,
@@ -73,7 +73,7 @@ const Q = {
     WHERE p.user_id = ? OR p.user_id IN (SELECT friend_id FROM friends WHERE user_id = ?)
     ORDER BY p.id + affinity * 2 DESC LIMIT 50`),
   postsByUser: db.prepare(`
-    SELECT p.id, p.body, p.image, p.created_at, u.username, u.display_name,
+    SELECT p.id, p.body, p.image, p.created_at, u.username, u.display_name, u.avatar_path,
       (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id) AS like_count,
       (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comment_count,
       (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id AND l.user_id = ?) AS liked_by_me
@@ -92,7 +92,7 @@ const Q = {
   addBulletin: db.prepare('INSERT INTO bulletins (user_id, body) VALUES (?, ?)'),
 
   threads: db.prepare(`
-    SELECT u.id, u.username, u.display_name,
+    SELECT u.id, u.username, u.display_name, u.avatar_path,
       MAX(m.id) AS last_id, MAX(m.created_at) AS last_at,
       (SELECT body FROM messages m2
         WHERE ((m2.sender_id = ? AND m2.receiver_id = u.id) OR (m2.sender_id = u.id AND m2.receiver_id = ?))
