@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS users (
   display_name TEXT NOT NULL DEFAULT '',
   bio TEXT NOT NULL DEFAULT '',
   theme_color TEXT NOT NULL DEFAULT 'blue',
+  avatar_path TEXT NOT NULL DEFAULT ",
   song_title TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -72,4 +73,8 @@ CREATE INDEX IF NOT EXISTS idx_messages_pair ON messages(sender_id, receiver_id)
 try { db.exec("ALTER TABLE users ADD COLUMN song_url TEXT NOT NULL DEFAULT ''"); } catch (e) { /* already exists */ }
 try { db.exec("ALTER TABLE users ADD COLUMN bg_url TEXT NOT NULL DEFAULT ''"); } catch (e) { /* already exists */ }
 try { db.exec("ALTER TABLE posts ADD COLUMN image TEXT"); } catch (e) { /* already exists */ }
+const userCols = db.prepare('PRAGMA table_info(users)').all().map(c => c.name);
+if (!userCols.includes('avatar_path')) {
+  db.exec(`ALTER TABLE users ADD COLUMN avatar_path TEXT NOT NULL DEFAULT ''`);
+}
 module.exports = db;
