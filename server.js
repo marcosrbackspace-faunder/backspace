@@ -36,6 +36,29 @@ app.use(session({
   cookie: { httpOnly: true, sameSite: 'lax', maxAge: 7 * 24 * 60 * 60 * 1000 },
 }));
 
+// ---------- avatars (profile pictures) ----------
+const AVATAR_DIR = path.join(UPLOAD_DIR, 'avatars');
+fs.mkdirSync(AVATAR_DIR, { recursive: true });
+const avatarDataUrl = /^data:image\/(jpeg|png);base64,([A-Za-z0-9+/=]+)$/;
+app.post('/settings/avatar', requireLogin, (req, res) => {
+  const m = avatarDataUrl.exec(String(req.body.avatar_data || ''));
+  if (!m) return res.status(400).send(settingsPage(req.user, 'Use a JPEG or PNG photo.'));
+  if (m[2].length > 700000) return res.status(400).send(settingsPage(req.user, 'Photo must be under 500KB.'));
+  const buf = Buffer.from(m[2], 'base64');
+  const magic = buf.subarray(0, 3).toString('hex');
+  const ext = magic === 'ffd8ff' ? 'jpg' : magic === '89504e' ? 'png' : null;
+  if (!ext) return res.status(400).send(settingsPage(req.user, 'That file is not really an image.'));
+  for (const e2 of ['jpg', 'png']) { try { fs.unlinkSync(path.join(AVATAR_DIR, `${req.user.id}.${e2}`)); } catch (e) {} }
+  fs.writeFileSync(path.join(AVATAR_DIR, `${req.user.id}.${ext}`), buf);
+  Q.updateAvatar.run(`/uploads/avatars/${req.user.id}.${ext}`, req.user.id);
+  res.redirect('/settings');
+});
+app.post('/settings/avatar/remove', requireLogin, (req, res) => {
+  for (const ext of ['jpg', 'png']) { try { fs.unlinkSync(path.join(AVATAR_DIR, `${req.user.id}.${ext}`)); } catch (e) {} }
+  Q.updateAvatar.run('', req.user.id);
+  res.redirect('/settings');
+});
+
 // ---------- prepared statements ----------
 const Q = {
   userById: db.prepare('SELECT * FROM users WHERE id = ?'),
