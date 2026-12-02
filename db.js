@@ -2,9 +2,25 @@
 // SQLite database + schema. The .db file is created next to this file
 // on first run (it is git-ignored).
 const path = require('path');
+const fs = require('fs');
 const Database = require('better-sqlite3');
 
-const db = new Database(process.env.DB_PATH || path.join(__dirname, 'backspace.db'));
+// Database location. DB_PATH lets the host point the database at durable
+// storage (e.g. a Render persistent disk at /data/backspace.db). When
+// DB_PATH names a new location that has no database yet, copy the existing
+// local database there first so accounts and content carry over instead of
+// starting fresh.
+const dbPath = process.env.DB_PATH || path.join(__dirname, 'backspace.db');
+fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+const legacyDbPath = path.join(__dirname, 'backspace.db');
+if (path.resolve(dbPath) !== path.resolve(legacyDbPath) && !fs.existsSync(dbPath) && fs.existsSync(legacyDbPath)) {
+  for (const suffix of ['', '-wal', '-shm']) {
+    if (fs.existsSync(legacyDbPath + suffix)) fs.copyFileSync(legacyDbPath + suffix, dbPath + suffix);
+  }
+  console.log(`Copied existing database to ${dbPath}`);
+}
+
+const db = new Database(dbPath);
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
 
@@ -16,7 +32,6 @@ CREATE TABLE IF NOT EXISTS users (
   display_name TEXT NOT NULL DEFAULT '',
   bio TEXT NOT NULL DEFAULT '',
   theme_color TEXT NOT NULL DEFAULT 'blue',
-  avatar_path TEXT NOT NULL DEFAULT ",
   song_title TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -73,8 +88,5 @@ CREATE INDEX IF NOT EXISTS idx_messages_pair ON messages(sender_id, receiver_id)
 try { db.exec("ALTER TABLE users ADD COLUMN song_url TEXT NOT NULL DEFAULT ''"); } catch (e) { /* already exists */ }
 try { db.exec("ALTER TABLE users ADD COLUMN bg_url TEXT NOT NULL DEFAULT ''"); } catch (e) { /* already exists */ }
 try { db.exec("ALTER TABLE posts ADD COLUMN image TEXT"); } catch (e) { /* already exists */ }
-const userCols = db.prepare('PRAGMA table_info(users)').all().map(c => c.name);
-if (!userCols.includes('avatar_path')) {
-  db.exec(`ALTER TABLE users ADD COLUMN avatar_path TEXT NOT NULL DEFAULT ''`);
-}
+try { db.exec("ALTER TABLE users ADD COLUMN avatar_path TEXT NOT NULL DEFAULT ''"); } catch (e) { /* already exists */ }
 module.exports = db;
