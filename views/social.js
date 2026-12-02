@@ -7,7 +7,7 @@ function bulletinsPage(user, items, error) {
   const list = items.length ? items.map(b => `
     <article class="card bulletin">
       <div class="post-head">
-        ${avatar(b.display_name || b.username, 36)}
+        ${avatar(b, 36)}
         <div>
           <a href="/u/${esc(b.username)}" class="who">${esc(b.display_name || b.username)}</a>
           <div class="when">${fmtTime(b.created_at)}</div>
@@ -34,7 +34,7 @@ function bulletinsPage(user, items, error) {
 function inboxPage(user, threads) {
   const list = threads.length ? threads.map(t => `
     <a class="thread-row" href="/messages/${esc(t.username)}">
-      ${avatar(t.display_name || t.username, 44)}
+      ${avatar(t, 44)}
       <div>
         <div class="who">${esc(t.display_name || t.username)}</div>
         <div class="muted small">${esc(t.preview || '')}</div>
