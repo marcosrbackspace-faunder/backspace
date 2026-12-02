@@ -89,4 +89,12 @@ try { db.exec("ALTER TABLE users ADD COLUMN song_url TEXT NOT NULL DEFAULT ''");
 try { db.exec("ALTER TABLE users ADD COLUMN bg_url TEXT NOT NULL DEFAULT ''"); } catch (e) { /* already exists */ }
 try { db.exec("ALTER TABLE posts ADD COLUMN image TEXT"); } catch (e) { /* already exists */ }
 try { db.exec("ALTER TABLE users ADD COLUMN avatar_path TEXT NOT NULL DEFAULT ''"); } catch (e) { /* already exists */ }
+// v2: pictures live IN the database, not in an uploads folder. On hosts with
+// an ephemeral filesystem (Render free tier) loose files vanish on every
+// restart/redeploy; the database is the one place pictures can survive
+// alongside the accounts themselves.
+try { db.exec("ALTER TABLE users ADD COLUMN avatar_data BLOB"); } catch (e) { /* already exists */ }
+try { db.exec("ALTER TABLE users ADD COLUMN avatar_mime TEXT NOT NULL DEFAULT ''"); } catch (e) { /* already exists */ }
+try { db.exec("ALTER TABLE posts ADD COLUMN image_data BLOB"); } catch (e) { /* already exists */ }
+try { db.exec("ALTER TABLE posts ADD COLUMN image_mime TEXT NOT NULL DEFAULT ''"); } catch (e) { /* already exists */ }
 module.exports = db;
