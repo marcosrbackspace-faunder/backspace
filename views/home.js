@@ -6,7 +6,7 @@ function postCard(p, me) {
   const liked = Number(p.liked_by_me) > 0;
   const comments = (p.comments || []).map(c => `
       <div class="comment">
-        ${avatar(c.display_name || c.username, 28)}
+        ${avatar(c, 28)}
         <div>
           <a href="/u/${esc(c.username)}" class="who">${esc(c.display_name || c.username)}</a>
           <span class="when">${fmtTime(c.created_at)}</span>
@@ -17,7 +17,7 @@ function postCard(p, me) {
   return `
   <article class="card post" id="post-${p.id}">
     <div class="post-head">
-      ${avatar(p.display_name || p.username, 40)}
+      ${avatar(p, 40)}
       <div>
         <a href="/u/${esc(p.username)}" class="who">${esc(p.display_name || p.username)}</a>
         <div class="when">${fmtTime(p.created_at)}</div>
