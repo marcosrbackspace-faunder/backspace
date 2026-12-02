@@ -9,12 +9,18 @@ const db = require('./db');const fs = require('fs');
 const multer = require('multer');
 const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(__dirname, 'uploads');
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, UPLOAD_DIR),
-  filename: (req, file, cb) => cb(null, Date.now() + '-' + Math.round(Math.random() * 1e9) + path.extname(file.originalname).toLowerCase())
-});
-const upload = multer({ storage, limits: { fileSize: 5 * 1024 * 1024 }, fileFilter: (req, file, cb) => {
+// v2: uploads are held in memory and stored in the database (see db.js).
+// The old diskStorage wrote loose files into UPLOAD_DIR, which hosts like
+// Render wipe on every restart/redeploy — pictures "saved" then vanished.
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 }, fileFilter: (req, file, cb) => {
   if (/^image\/(jpeg|png|gif|webp|heic|heif)$/.test(file.mimetype)) return cb(null, true);
+  cb(new Error('Only images allowed'));
+} });
+// Profile pictures: one per user, stored on the user row. Only
+// browser-displayable types are accepted (no heic/heif).
+const AVATAR_TYPES = { 'image/jpeg': true, 'image/png': true, 'image/gif': true, 'image/webp': true };
+const avatarUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 }, fileFilter: (req, file, cb) => {
+  if (AVATAR_TYPES[file.mimetype]) return cb(null, true);
   cb(new Error('Only images allowed'));
 } });
 const { esc, page, THEMES } = require('./views/layout');
@@ -26,7 +32,7 @@ const { bulletinsPage, inboxPage, threadPage } = require('./views/social');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(express.urlencoded({ extended: false, limit: '1mb'}));
+app.use(express.urlencoded({ extended: false }));
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/uploads', express.static(UPLOAD_DIR));
 app.use(session({
@@ -36,36 +42,15 @@ app.use(session({
   cookie: { httpOnly: true, sameSite: 'lax', maxAge: 7 * 24 * 60 * 60 * 1000 },
 }));
 
-// ---------- avatars (profile pictures) ----------
-const AVATAR_DIR = path.join(UPLOAD_DIR, 'avatars');
-fs.mkdirSync(AVATAR_DIR, { recursive: true });
-const avatarDataUrl = /^data:image\/(jpeg|png);base64,([A-Za-z0-9+/=]+)$/;
-app.post('/settings/avatar', requireLogin, (req, res) => {
-  const m = avatarDataUrl.exec(String(req.body.avatar_data || ''));
-  if (!m) return res.status(400).send(settingsPage(req.user, 'Use a JPEG or PNG photo.'));
-  if (m[2].length > 700000) return res.status(400).send(settingsPage(req.user, 'Photo must be under 500KB.'));
-  const buf = Buffer.from(m[2], 'base64');
-  const magic = buf.subarray(0, 3).toString('hex');
-  const ext = magic === 'ffd8ff' ? 'jpg' : magic === '89504e' ? 'png' : null;
-  if (!ext) return res.status(400).send(settingsPage(req.user, 'That file is not really an image.'));
-  for (const e2 of ['jpg', 'png']) { try { fs.unlinkSync(path.join(AVATAR_DIR, `${req.user.id}.${e2}`)); } catch (e) {} }
-  fs.writeFileSync(path.join(AVATAR_DIR, `${req.user.id}.${ext}`), buf);
-  Q.updateAvatar.run(`/uploads/avatars/${req.user.id}.${ext}`, req.user.id);
-  res.redirect('/settings');
-});
-app.post('/settings/avatar/remove', requireLogin, (req, res) => {
-  for (const ext of ['jpg', 'png']) { try { fs.unlinkSync(path.join(AVATAR_DIR, `${req.user.id}.${ext}`)); } catch (e) {} }
-  Q.updateAvatar.run('', req.user.id);
-  res.redirect('/settings');
-});
-
 // ---------- prepared statements ----------
 const Q = {
   userById: db.prepare('SELECT * FROM users WHERE id = ?'),
   userByUsername: db.prepare('SELECT * FROM users WHERE username = ?'),
   insertUser: db.prepare('INSERT INTO users (username, password_hash, display_name) VALUES (?, ?, ?)'),
-  updateProfile:db.prepare('UPDATE users SET display_name = ?, bio = ?, theme_color = ?, song_title = ?, song_url = ?,bg_url = ? WHERE id = ?'),
-    updateAvatar: db.prepare('UPDATE users SET avatar_path = ? WHERE id = ?'),
+  updateProfile: db.prepare('UPDATE users SET display_name = ?, bio = ?, theme_color = ?, song_title = ?, song_url = ?, bg_url = ? WHERE id = ?'),
+  updateAvatar: db.prepare('UPDATE users SET avatar_path = ?, avatar_data = ?, avatar_mime = ? WHERE id = ?'),
+  avatarData: db.prepare('SELECT avatar_data, avatar_mime FROM users WHERE id = ?'),
+  postImageData: db.prepare('SELECT image_data, image_mime FROM posts WHERE id = ?'),
 
   friendsOf: db.prepare(`
     SELECT u.id, u.username, u.display_name, u.avatar_path, f.position FROM friends f
@@ -81,6 +66,7 @@ const Q = {
   setPosition: db.prepare('UPDATE friends SET position = ? WHERE id = ?'),
 
   insertPost: db.prepare('INSERT INTO posts (user_id, body, image) VALUES (?,?, ?)'),
+  setPostImage: db.prepare('UPDATE posts SET image = ?, image_data = ?, image_mime = ? WHERE id = ?'),
   postById: db.prepare('SELECT * FROM posts WHERE id = ?'),
   feedFor: db.prepare(`
     SELECT p.id, p.body, p.image, p.created_at, u.username, u.display_name, u.avatar_path,
@@ -105,12 +91,12 @@ const Q = {
   likeAdd: db.prepare('INSERT OR IGNORE INTO likes (post_id, user_id) VALUES (?, ?)'),
   likeDel: db.prepare('DELETE FROM likes WHERE post_id = ? AND user_id = ?'),
   commentsFor: db.prepare(`
-    SELECT c.*, u.username, u.display_name FROM comments c
+    SELECT c.*, u.username, u.display_name, u.avatar_path FROM comments c
     JOIN users u ON u.id = c.user_id WHERE c.post_id = ? ORDER BY c.id ASC`),
   addComment: db.prepare('INSERT INTO comments (post_id, user_id, body) VALUES (?, ?, ?)'),
 
   bulletins: db.prepare(`
-    SELECT b.*, u.username, u.display_name FROM bulletins b
+    SELECT b.*, u.username, u.display_name, u.avatar_path FROM bulletins b
     JOIN users u ON u.id = b.user_id ORDER BY b.id DESC LIMIT 50`),
   addBulletin: db.prepare('INSERT INTO bulletins (user_id, body) VALUES (?, ?)'),
 
@@ -210,8 +196,11 @@ app.post('/posts', requireLogin,upload.single('image'), (req, res) => {
     const posts = withComments(Q.feedFor.all(req.user.id, req.user.id, req.user.id, req.user.id, req.user.id));
     return res.status(400).send(homePage(req.user, posts, 'Write something first.'));
   }
- const image = req.file ? '/uploads/' + req.file.filename : null;
-              Q.insertPost.run(req.user.id, body, image);
+ const info = Q.insertPost.run(req.user.id, body, null);
+  if (req.file) {
+    const postId = Number(info.lastInsertRowid);
+    Q.setPostImage.run('/post-image/' + postId, req.file.buffer, req.file.mimetype, postId);
+  }
   res.redirect('/');
 });
 
@@ -249,14 +238,52 @@ app.get('/settings', requireLogin, (req, res) => {
 app.post('/settings', requireLogin, (req, res) => {
   const displayName = String(req.body.display_name || '').trim().slice(0, 40);
   const bio = String(req.body.bio || '').trim().slice(0, 200);
-  const song = String(req.body.song_title|| '').trim().slice(0, 100);
+  const song = String(req.body.song_title || '').trim().slice(0, 100);
   let theme = String(req.body.theme_color || 'blue');
   if (!THEMES[theme]) theme = 'blue';
-  const songUrl = String(req.body.song_url || '').trim().slice(0, 200); 
+  const songUrl = String(req.body.song_url || '').trim().slice(0, 200);
   const bgUrl = String(req.body.bg_url || "").trim().slice(0, 200);
   Q.updateProfile.run(displayName || req.user.username, bio, theme, song, songUrl, bgUrl, req.user.id);
   req.user = Q.userById.get(req.user.id);
   res.send(settingsPage(req.user, null, 'Saved. Looking good.'));
+});
+
+// ---------- profile picture ----------
+app.post('/settings/avatar', requireLogin, (req, res) => {
+  avatarUpload.single('avatar')(req, res, (err) => {
+    if (err || !req.file) {
+      return res.status(400).send(settingsPage(req.user, 'That did not upload. Pick a JPG, PNG, GIF or WEBP under 5 MB and try again.'));
+    }
+    // avatar_path doubles as the picture URL everywhere it is rendered;
+    // the ?v= stamp makes browsers fetch the new picture after a change.
+    const newPath = '/avatar/' + req.user.id + '?v=' + Date.now();
+    Q.updateAvatar.run(newPath, req.file.buffer, req.file.mimetype, req.user.id);
+    req.user = Q.userById.get(req.user.id);
+    res.send(settingsPage(req.user, null, 'Profile picture saved. It is on your wall now.'));
+  });
+});
+
+app.post('/settings/avatar/remove', requireLogin, (req, res) => {
+  Q.updateAvatar.run('', null, '', req.user.id);
+  req.user = Q.userById.get(req.user.id);
+  res.send(settingsPage(req.user, null, 'Profile picture removed. Back to the letter.'));
+});
+
+// Pictures are served from the database so they survive redeploys.
+app.get('/avatar/:id', (req, res) => {
+  const row = Q.avatarData.get(Number(req.params.id));
+  if (!row || !row.avatar_data) return res.status(404).send('No picture.');
+  res.set('Content-Type', row.avatar_mime || 'image/jpeg');
+  res.set('Cache-Control', 'public, max-age=86400');
+  res.send(row.avatar_data);
+});
+
+app.get('/post-image/:id', (req, res) => {
+  const row = Q.postImageData.get(Number(req.params.id));
+  if (!row || !row.image_data) return res.status(404).send('No picture.');
+  res.set('Content-Type', row.image_mime || 'image/jpeg');
+  res.set('Cache-Control', 'public, max-age=86400');
+  res.send(row.image_data);
 });
 
 // ---------- friends (Top 8) ----------
