@@ -37,7 +37,22 @@ function fmtTime(ts) {
   return esc(String(ts || '').slice(0, 16).replace('T', ' ')) + ' UTC';
 }
 
-function avatar(name, size) {
+function avatar(user, size) {
+  // Takes a user row ({ display_name, username, avatar_path }) or a plain
+  // name string. Shows the uploaded photo when there is one, otherwise the
+  // classic letter circle.
+  const name = (user && typeof user === 'object')
+    ? (user.display_name || user.username)
+    : user;
+  const pic = (user && typeof user === 'object') ? user.avatar_path : '';
+  const initial = esc(String(name || '?').trim().charAt(0).toUpperCase() || '?');
+  const s = size || 44;
+  const style = `width:${s}px;height:${s}px;font-size:${Math.round(s * 0.45)}px`;
+  if (pic) {
+    return `<span class="avatar avatar-pic" style="${style}"><img src="${esc(pic)}" alt="${initial}"></span>`;
+  }
+  return `<span class="avatar" style="${style}">${initial}</span>`;
+}
   const initial = esc(String(name || '?').trim().charAt(0).toUpperCase() || '?');
   const s = size || 44;
   return `<span class="avatar" style="width:${s}px;height:${s}px;font-size:${Math.round(s * 0.45)}px">${initial}</span>`;
