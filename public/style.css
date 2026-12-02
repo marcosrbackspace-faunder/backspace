@@ -251,3 +251,12 @@ legend { padding: 0 0.4rem; color: var(--muted); }
   .t8-grid { grid-template-columns: repeat(2, 1fr); }
   .ph-actions { flex-wrap: wrap; }
 }
+/* --- profile pictures: photo in the classic letter circle --- */
+.avatar { display:inline-flex; align-items:center; justify-content:center;
+  flex:none; border-radius:50%; overflow:hidden; background:var(--dim);
+  color:var(--bg); font-weight:700; vertical-align:middle; }
+.avatar-pic img { width:100%; height:100%; object-fit:cover; display:block; }
+.avatar-box { display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+.avatar-current { display:flex; align-items:center; gap:12px; }
+.avatar-box form { display:flex; flex-direction:column; gap:8px; }
+
