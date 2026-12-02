@@ -53,12 +53,8 @@ function avatar(user, size) {
   }
   return `<span class="avatar" style="${style}">${initial}</span>`;
 }
-  const initial = esc(String(name || '?').trim().charAt(0).toUpperCase() || '?');
-  const s = size || 44;
-  return `<span class="avatar" style="width:${s}px;height:${s}px;font-size:${Math.round(s * 0.45)}px">${initial}</span>`;
-}
 
-// opts: { user, title, body, theme (accent key), active }
+  // opts: { user, title, body, theme (accent key), active }
 function page(opts, legacyBoody) {
   if (typeof opts === 'string') return legacyBoody;
   const { user, title, body, active } = opts;
