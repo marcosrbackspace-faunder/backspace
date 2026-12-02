@@ -24,7 +24,7 @@ function top8Grid(owner, friends, me) {
         </div>` : '';
     return `
       <div class="t8-cell">
-        <a href="/u/${esc(f.username)}">${avatar(f.display_name || f.username, 56)}</a>
+        <a href="/u/${esc(f.username)}">${avatar(f, 56)}</a>
         <a href="/u/${esc(f.username)}" class="t8-name">#${i + 1} ${esc(f.display_name || f.username)}</a>
         ${controls}
       </div>`;
@@ -64,8 +64,8 @@ function profilePage(me, owner, friends, posts, isFriend, error) {
     ? `<div class="song">♪ <span class="muted">now playing:</span> ${esc(owner.song_title || 'untitled')}<br><iframe style="width:100%;max-width:420px" height="120" src="https://www.youtube.com/embed/${yt}" title="profile song" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe></div>`
     : (owner.song_title ? `<div class="song">♪ <span class="muted">now playing:</span> ${esc(owner.song_title)}</div>` : '');
 
+  const bg = owner.bg_url ? ` style="background-image:url('${esc(owner.bg_url)}');background-size:cover;background-position:center;min-height:260px"` : '';
   const theirPosts = posts.length
-    const bg = owner.bg_url ? ` style="background-image:url('${esc(owner.bg_url)}');background-size:cover;background-position:center;min-height:260px"` : ''
     ? posts.map(p => postCard(p, me)).join('\n')
     : `<div class="card"><p class="muted">No posts yet.</p></div>`;
 
@@ -73,7 +73,7 @@ function profilePage(me, owner, friends, posts, isFriend, error) {
     ${err}
     <section class="card profile-head"${bg}>
       <div class="ph-top">
-        ${avatar(owner.display_name || owner.username, 72)}
+        ${avatar(owner, 72)}
         <div>
           <h1>${esc(owner.display_name || owner.username)}</h1>
           <div class="muted">@${esc(owner.username)}</div>
@@ -104,12 +104,24 @@ function settingsPage(user, error, notice) {
     <div class="card narrow">
       <h1>Profile settings</h1>
       ${err}${ok}
+      <section class="avatar-box">
+        <h2>Profile picture</h2>
+        <div class="avatar-current">${avatar(user, 96)}</div>
+        <form method="post" action="/settings/avatar" enctype="multipart/form-data">
+          <label>Choose a picture
+            <input type="file" name="avatar" accept="image/*" required>
+          </label>
+          <p class="muted small">JPG, PNG, GIF or WEBP, up to 5 MB. A new picture replaces the old one.</p>
+          <button type="submit">Save picture</button>
+        </form>
+        ${user.avatar_path ? `<form method="post" action="/settings/avatar/remove" class="inline"><button class="ghost" type="submit">Remove picture</button></form>` : ''}
+      </section>
       <form method="post" action="/settings">
         <label>Display name<input name="display_name" maxlength="40" value="${esc(user.display_name)}"></label>
         <label>Bio<textarea name="bio" rows="3" maxlength="200">${esc(user.bio)}</textarea></label>
         <label>Profile song<input name="song_title" maxlength="100" value="${esc(user.song_title)}" placeholder="What plays on your page?"></label>
-        <lable>YouTube link<input name="song_url" maxlength="200" value="${esc(user.song_url)}" placeholder="https://youtube.com/watch?v=..."></label>
-        <label>Background image link<input name="bg_url" maxlength=""200" value="${esc(user.bg_url)}" ...></lable>
+        <label>YouTube link<input name="song_url" maxlength="200" value="${esc(user.song_url)}" placeholder="https://youtube.com/watch?v=..."></label>
+        <label>Background image link<input name="bg_url" maxlength="200" value="${esc(user.bg_url)}" placeholder="https://..."></label>
         <fieldset>
           <legend>Theme color</legend>
           <div class="swatches">${swatches}</div>
