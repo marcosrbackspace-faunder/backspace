@@ -24,6 +24,7 @@ function postCard(p, me) {
       </div>
     </div>
     <div class="pbody">${escMultiline(p.body)}</div>
+  ${p.track_id ? `<audio controls preload="none" src="/track/${p.track_id}"></audio>` : ''}
     <div class="post-actions">
       <form class="inline" method="post" action="/posts/${p.id}/like">
         <button class="pill ${liked ? 'liked' : ''}" type="submit">♥ ${p.like_count}${liked ? ' · liked' : ''}</button>
@@ -48,9 +49,9 @@ function homePage(user, posts, error) {
     <div class="card">
       <h1>⌫ The Feed</h1>
       ${err}
-      <form method="post" action="/posts"enctype="multipart/form-data">
+      <form method="post" action="/posts" enctype="multipart/form-data">
         <input type="file" name="image" accept="image/*">
-        <textarea name="body" rows="3" maxlength="500" placeholder="What's on your mind, ${esc(user.display_name || user.username)}?" required></textarea>
+        <textarea name="body" rows="3" maxlength="500" placeholder="What's on your mind, ${esc(user.display_name || user.username)}?"></textarea>
         <button type="submit">Post</button>
       </form>
     </div>

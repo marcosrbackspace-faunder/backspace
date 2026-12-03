@@ -38,12 +38,7 @@ function fmtTime(ts) {
 }
 
 function avatar(user, size) {
-  // Takes a user row ({ display_name, username, avatar_path }) or a plain
-  // name string. Shows the uploaded photo when there is one, otherwise the
-  // classic letter circle.
-  const name = (user && typeof user === 'object')
-    ? (user.display_name || user.username)
-    : user;
+  const name = (user && typeof user === 'object') ? (user.display_name || user.username) : user;
   const pic = (user && typeof user === 'object') ? user.avatar_path : '';
   const initial = esc(String(name || '?').trim().charAt(0).toUpperCase() || '?');
   const s = size || 44;
@@ -54,15 +49,16 @@ function avatar(user, size) {
   return `<span class="avatar" style="${style}">${initial}</span>`;
 }
 
-  // opts: { user, title, body, theme (accent key), active }
-function page(opts, legacyBoody) {
-  if (typeof opts === 'string') return legacyBoody;
+// opts: { user, title, body, theme (accent key), active }
+function page(opts, legacyBody) {
+  if (typeof opts === 'string') return legacyBody;
   const { user, title, body, active } = opts;
   const accent = THEMES[opts.theme] || THEMES.blue;
 
   const nav = user
     ? `
       <a href="/" class="${active === 'home' ? 'on' : ''}">Home</a>
+      <a href="/dj" class="${active === 'dj' ? 'on' : ''}">DJ Mixer</a>
       <a href="/bulletins" class="${active === 'bulletins' ? 'on' : ''}">Bulletins</a>
       <a href="/messages" class="${active === 'messages' ? 'on' : ''}">Messages</a>
       <span class="nav-right">
@@ -87,13 +83,13 @@ function page(opts, legacyBoody) {
 </head>
 <body>
 <header class="topbar">
-  <a class="logo" href="/"><span class="key">⌫</span> backMyspace</a>
+  <a class="logo" href="/"><span class="key">⌫</span> backspace</a>
   <nav>${nav}</nav>
 </header>
 <main class="wrap">
 ${body}
 </main>
-<footer class="foot">backMyspace · old school meets new school </footer>
+<footer class="foot">backMyspace · old school meets new school · prototype</footer>
 <script src="/app.js"></script>
 </body>
 </html>`;
