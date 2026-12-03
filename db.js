@@ -85,6 +85,24 @@ CREATE INDEX IF NOT EXISTS idx_posts_user ON posts(user_id);
 CREATE INDEX IF NOT EXISTS idx_messages_pair ON messages(sender_id, receiver_id);
 `);
 
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS tracks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    title TEXT NOT NULL,
+    audio_data BLOB NOT NULL,
+    audio_mime TEXT NOT NULL,
+    is_mix INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+`);
+
+const postCols = db.prepare("PRAGMA table_info(posts)").all().map(c => c.name);
+if (!postCols.includes('track_id')) {
+  db.exec('ALTER TABLE posts ADD COLUMN track_id INTEGER REFERENCES tracks(id)');
+}
+
 try { db.exec("ALTER TABLE users ADD COLUMN song_url TEXT NOT NULL DEFAULT ''"); } catch (e) { /* already exists */ }
 try { db.exec("ALTER TABLE users ADD COLUMN bg_url TEXT NOT NULL DEFAULT ''"); } catch (e) { /* already exists */ }
 try { db.exec("ALTER TABLE posts ADD COLUMN image TEXT"); } catch (e) { /* already exists */ }

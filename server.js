@@ -23,11 +23,21 @@ const avatarUpload = multer({ storage: multer.memoryStorage(), limits: { fileSiz
   if (AVATAR_TYPES[file.mimetype]) return cb(null, true);
   cb(new Error('Only images allowed'));
 } });
-const { esc, page, THEMES } = require('./views/layout');
+
+const trackUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 15 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const ok = ['audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/ogg', 'audio/mp4'];
+    cb(ok.includes(file.mimetype) ? null : new Error('Audio only'), ok.includes(file.mimetype));
+  },
+});
+const { esc, page, avatar, THEMES } = require('./views/layout');
 const { loginForm, signupForm } = require('./views/auth');
 const { homePage } = require('./views/home');
 const { profilePage, settingsPage } = require('./views/profile');
 const { bulletinsPage, inboxPage, threadPage } = require('./views/social');
+const { djPage } = require('./views/dj');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -69,7 +79,7 @@ const Q = {
   setPostImage: db.prepare('UPDATE posts SET image = ?, image_data = ?, image_mime = ? WHERE id = ?'),
   postById: db.prepare('SELECT * FROM posts WHERE id = ?'),
   feedFor: db.prepare(`
-    SELECT p.id, p.body, p.image, p.created_at, u.username, u.display_name, u.avatar_path,
+    SELECT p.id, p.body, p.image, p.track_id, p.created_at, u.username, u.display_name, u.avatar_path,
       (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id) AS like_count,
       (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comment_count,
       (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id AND l.user_id = ?) AS liked_by_me,
@@ -82,7 +92,7 @@ const Q = {
     WHERE p.user_id = ? OR p.user_id IN (SELECT friend_id FROM friends WHERE user_id = ?)
     ORDER BY p.id + affinity * 2 DESC LIMIT 50`),
   postsByUser: db.prepare(`
-    SELECT p.id, p.body, p.image, p.created_at, u.username, u.display_name, u.avatar_path,
+    SELECT p.id, p.body, p.image, p.track_id, p.created_at, u.username, u.display_name, u.avatar_path,
       (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id) AS like_count,
       (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comment_count,
       (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id AND l.user_id = ?) AS liked_by_me
@@ -117,6 +127,19 @@ const Q = {
     ORDER BY m.id ASC`),
   sendMessage: db.prepare('INSERT INTO messages (sender_id, receiver_id, body) VALUES (?, ?, ?)'),
 };
+
+const addTrack = db.prepare(
+  'INSERT INTO tracks (user_id, title, audio_data, audio_mime, is_mix) VALUES (?, ?, ?, ?, ?)'
+);
+const trackById = db.prepare('SELECT * FROM tracks WHERE id = ?');
+const allTracks = db.prepare(`
+  SELECT t.id, t.title, t.is_mix, t.created_at, u.username, u.display_name, u.avatar_path
+  FROM tracks t JOIN users u ON u.id = t.user_id
+  ORDER BY t.id DESC
+`);
+const createTrackPost = db.prepare(
+  'INSERT INTO posts (user_id, body, track_id) VALUES (?, ?, ?)'
+);
 
 // ---------- helpers ----------
 app.use((req, res, next) => {
@@ -358,6 +381,62 @@ app.post('/messages/:username', requireLogin, (req, res) => {
 });
 
 // ---------- go ----------
+
+// ---------- DJ Mixer: tracks, upload, decks, save mix ----------
+app.get('/track/:id', (req, res) => {
+  const track = trackById.get(Number(req.params.id));
+  if (!track) return res.status(404).send('No track');
+  res.type(track.audio_mime);
+  res.send(track.audio_data);
+});
+
+app.post('/dj/upload', requireLogin, trackUpload.single('track'), (req, res) => {
+  if (!req.file) return res.status(400).send('Pick an audio file');
+  const title = (req.body.title || req.file.originalname).slice(0, 120);
+  addTrack.run(req.session.userId, title, req.file.buffer, req.file.mimetype, 0);
+  res.redirect('/dj');
+});
+
+app.get('/dj', requireLogin, (req, res) => {
+  res.send(djPage(req.user, allTracks.all()));
+});
+
+app.post('/dj/save', requireLogin, express.raw({ type: 'audio/webm', limit: '25mb' }), (req, res) => {
+  if (!Buffer.isBuffer(req.body) || req.body.length === 0) return res.status(400).send('Empty mix');
+  const title = ('Mix by @' + req.user.username + ' · ' + new Date().toISOString().slice(0, 10)).slice(0, 120);
+  const info = addTrack.run(req.user.id, title, req.body, 'audio/webm', 1);
+  const trackId = Number(info.lastInsertRowid);
+  createTrackPost.run(req.user.id, '🎛️ New mix on the decks: ' + title, trackId);
+  res.json({ ok: true, track: trackId });
+});
+
+app.get('/session-info', (req, res) => {
+  res.json({ username: req.user ? req.user.username : '' });
+});
+
+// Public preview — no login. Real numbers, real tracks, signup door.
+app.get('/preview', (req, res) => {
+  const counts = db.prepare(`
+    SELECT (SELECT COUNT(*) FROM users) AS users,
+           (SELECT COUNT(*) FROM tracks) AS tracks,
+           (SELECT COUNT(*) FROM bulletins) AS bulletins
+  `).get();
+  const tracks = allTracks.all().slice(0, 5);
+  const list = tracks.map(t => `
+    <li>${avatar(t, 28)} <strong>${esc(t.title)}</strong> @${esc(t.username)}
+      <audio controls preload="none" src="/track/${t.id}"></audio></li>`).join('');
+  res.send(page({
+    user: null, title: 'Preview', active: '',
+    body: `<section>
+      <h1>backMyspace is real</h1>
+      <p>${counts.users} members · ${counts.tracks} tracks · ${counts.bulletins} bulletins</p>
+      <p>Real people, real music. Press play — then come make your own.</p>
+      <ul>${list}</ul>
+      <p><a href="/signup">Join backMyspace</a> · <a href="/login">Log in</a></p>
+    </section>`
+  }));
+});
+
 app.listen(PORT, () => {
   console.log(`⌫ backspace is live at http://localhost:${PORT}`);
 });
