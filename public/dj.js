@@ -109,3 +109,32 @@ document.getElementById('saveBtn').addEventListener('click', async () => {
     btn.disabled = false;
   }
 });
+
+// ---- tempo + tap BPM (A and B) ----
+function bindTempo(k) {
+  const audio = decks[k].audio;
+  const slider = document.getElementById('tempo' + k);
+  const speed = document.getElementById('speed' + k);
+  const bpmLabel = document.getElementById('bpm' + k);
+  const tapBtn = document.getElementById('tap' + k);
+  let taps = [];
+  slider.addEventListener('input', () => {
+    const v = Number(slider.value);
+    audio.playbackRate = v;
+    speed.textContent = Math.round((v - 1) * 100) + '%';
+  });
+  tapBtn.addEventListener('click', () => {
+    const now = performance.now();
+    if (taps.length && now - taps[taps.length - 1] > 2000) taps = [];
+    taps.push(now);
+    if (taps.length > 8) taps.shift();
+    if (taps.length >= 2) {
+      const intervals = [];
+      for (let i = 1; i < taps.length; i++) intervals.push(taps[i] - taps[i - 1]);
+      const avg = intervals.reduce((a, b) => a + b, 0) / intervals.length;
+      bpmLabel.textContent = Math.round(60000 / avg) + ' BPM · tap to the beat';
+    }
+  });
+}
+bindTempo('A');
+bindTempo('B');

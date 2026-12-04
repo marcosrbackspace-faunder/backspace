@@ -3,12 +3,7 @@ const { esc, page, avatar } = require('./layout');
 function djPage(user, tracks) {
   const list = tracks.map(t => `
     <li>
-      <button data-load="A" data-id="${t.id}">A</button><div class="tempo-row">
-  <span id="bpmA">tap TAP to set BPM</span>
-  <span id="speedA">0%</span>
-  <button type="button" id="tapA">TAP</button>
-</div>
-<label>Tempo <input type="range" id="tempoA" min="0.7" max="1.3" step="0.001" value="1"></label>
+      <button data-load="A" data-id="${t.id}">A</button>
       <button data-load="B" data-id="${t.id}">B</button>
       ${avatar(t, 28)} <strong>${esc(t.title)}</strong>
       <span>@${esc(t.username)}${t.is_mix ? ' · mix' : ''}</span>
@@ -26,6 +21,13 @@ function djPage(user, tracks) {
         <label>Bass <input type="range" id="lowA" min="-12" max="12" value="0"></label>
         <label>Mid <input type="range" id="midA" min="-12" max="12" value="0"></label>
         <label>High <input type="range" id="highA" min="-12" max="12" value="0"></label>
+      <div class="tempo-row">
+        <span id="bpmA">tap TAP to set BPM</span>
+        <span id="speedA">0%</span>
+        <button type="button" id="tapA">TAP</button>
+      </div>
+      <label>Tempo <input type="range" id="tempoA" min="0.7" max="1.3" step="0.001" value="1"></label>
+      
         <label><input type="checkbox" id="loopA"> Loop</label>
       </div>
       <div class="deck" id="deckB">
@@ -36,6 +38,13 @@ function djPage(user, tracks) {
         <label>Bass <input type="range" id="lowB" min="-12" max="12" value="0"></label>
         <label>Mid <input type="range" id="midB" min="-12" max="12" value="0"></label>
         <label>High <input type="range" id="highB" min="-12" max="12" value="0"></label>
+      <div class="tempo-row">
+        <span id="bpmB">tap TAP to set BPM</span>
+        <span id="speedB">0%</span>
+        <button type="button" id="tapB">TAP</button>
+      </div>
+      <label>Tempo <input type="range" id="tempoB" min="0.7" max="1.3" step="0.001" value="1"></label>
+      
         <label><input type="checkbox" id="loopB"> Loop</label>
       </div>
     </div>

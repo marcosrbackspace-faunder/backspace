@@ -32,6 +32,15 @@ const trackUpload = multer({
     cb(ok.includes(file.mimetype) ? null : new Error('Audio only'), ok.includes(file.mimetype));
   },
 });
+const mixUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 25 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const ok = ['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg', 'audio/wav', 'audio/x-wav'];
+    cb(ok.includes(file.mimetype) ? null : new Error('Audio only'), ok.includes(file.mimetype));
+  },
+});
+
 const { esc, page, avatar, THEMES } = require('./views/layout');
 const { loginForm, signupForm } = require('./views/auth');
 const { homePage } = require('./views/home');
@@ -401,13 +410,13 @@ app.get('/dj', requireLogin, (req, res) => {
   res.send(djPage(req.user, allTracks.all()));
 });
 
-app.post('/dj/save', requireLogin, express.raw({ type: 'audio/webm', limit: '25mb' }), (req, res) => {
-  if (!Buffer.isBuffer(req.body) || req.body.length === 0) return res.status(400).send('Empty mix');
-  const title = ('Mix by @' + req.user.username + ' · ' + new Date().toISOString().slice(0, 10)).slice(0, 120);
-  const info = addTrack.run(req.user.id, title, req.body, 'audio/webm', 1);
+app.post('/dj/save-mix', requireLogin, mixUpload.single('track'), (req, res) => {
+  if (!req.file) return res.status(400).send('Empty mix');
+  const title = String(req.body.title || 'My mix').slice(0, 120);
+  const info = addTrack.run(req.user.id, title, req.file.buffer, req.file.mimetype || 'audio/webm', 1);
   const trackId = Number(info.lastInsertRowid);
   createTrackPost.run(req.user.id, '🎛️ New mix on the decks: ' + title, trackId);
-  res.json({ ok: true, track: trackId });
+  res.json({ ok: true, track: trackId, redirect: '/u/' + req.user.username });
 });
 
 app.get('/session-info', (req, res) => {
