@@ -3,7 +3,12 @@ const { esc, page, avatar } = require('./layout');
 function djPage(user, tracks) {
   const list = tracks.map(t => `
     <li>
-      <button data-load="A" data-id="${t.id}">A</button>
+      <button data-load="A" data-id="${t.id}">A</button><div class="tempo-row">
+  <span id="bpmA">tap TAP to set BPM</span>
+  <span id="speedA">0%</span>
+  <button type="button" id="tapA">TAP</button>
+</div>
+<label>Tempo <input type="range" id="tempoA" min="0.7" max="1.3" step="0.001" value="1"></label>
       <button data-load="B" data-id="${t.id}">B</button>
       ${avatar(t, 28)} <strong>${esc(t.title)}</strong>
       <span>@${esc(t.username)}${t.is_mix ? ' · mix' : ''}</span>
