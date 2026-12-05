@@ -26,7 +26,7 @@ function djPage(user, tracks) {
         <span id="speedA">0%</span>
         <button type="button" id="tapA">TAP</button>
       </div>
-      <label>Tempo <input type="range" id="tempoA" min="0.7" max="1.3" step="0.001" value="1"></label>
+      <div class="tempo-ctl"><button type="button" class="nudge" id="nudgeDownA" aria-label="Tempo down">−</button><label>Tempo <input type="range" id="tempoA" min="0.7" max="1.3" step="0.001" value="1"></label><button type="button" class="nudge" id="nudgeUpA" aria-label="Tempo up">+</button></div>
       
         <label><input type="checkbox" id="loopA"> Loop</label>
       </div>
@@ -43,7 +43,7 @@ function djPage(user, tracks) {
         <span id="speedB">0%</span>
         <button type="button" id="tapB">TAP</button>
       </div>
-      <label>Tempo <input type="range" id="tempoB" min="0.7" max="1.3" step="0.001" value="1"></label>
+      <div class="tempo-ctl"><button type="button" class="nudge" id="nudgeDownB" aria-label="Tempo down">−</button><label>Tempo <input type="range" id="tempoB" min="0.7" max="1.3" step="0.001" value="1"></label><button type="button" class="nudge" id="nudgeUpB" aria-label="Tempo up">+</button></div>
       
         <label><input type="checkbox" id="loopB"> Loop</label>
       </div>

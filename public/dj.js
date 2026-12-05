@@ -110,31 +110,117 @@ document.getElementById('saveBtn').addEventListener('click', async () => {
   }
 });
 
-// ---- tempo + tap BPM (A and B) ----
+// ---- tempo + tap BPM + nudge (A and B) ----
+
 function bindTempo(k) {
+
   const audio = decks[k].audio;
+
+  audio.preservesPitch = false;
+
   const slider = document.getElementById('tempo' + k);
+
   const speed = document.getElementById('speed' + k);
+
   const bpmLabel = document.getElementById('bpm' + k);
+
   const tapBtn = document.getElementById('tap' + k);
+
+  const downBtn = document.getElementById('nudgeDown' + k);
+
+  const upBtn = document.getElementById('nudgeUp' + k);
+
   let taps = [];
-  slider.addEventListener('input', () => {
+
+  let baseBpm = 0;
+
+  function show() {
+
     const v = Number(slider.value);
+
+    speed.textContent = (v >= 1 ? '+' : '') + Math.round((v - 1) * 1000) / 10 + '%';
+
+    bpmLabel.textContent = baseBpm
+      ? Math.round(baseBpm * v * 10) / 10 + ' BPM'
+      : 'tap TAP to set BPM';
+
+  }
+
+  function setRate(v) {
+
+    v = Math.min(1.3, Math.max(0.7, Math.round(v * 1000) / 1000));
+
+    slider.value = v;
+
     audio.playbackRate = v;
-    speed.textContent = Math.round((v - 1) * 100) + '%';
-  });
+
+    show();
+
+  }
+
+  slider.addEventListener('input', () => setRate(Number(slider.value)));
+
+  // Nudge: tap = 0.5% step; hold = keeps stepping every 120ms.
+  function bindNudge(btn, dir) {
+
+    let timer = null;
+
+    const step = () => setRate(Number(slider.value) + dir * 0.005);
+
+    btn.addEventListener('pointerdown', e => {
+
+      e.preventDefault();
+
+      step();
+
+      timer = setInterval(step, 120);
+
+    });
+
+    const stop = () => { if (timer) { clearInterval(timer); timer = null; } };
+
+    btn.addEventListener('pointerup', stop);
+
+    btn.addEventListener('pointerleave', stop);
+
+    btn.addEventListener('pointercancel', stop);
+
+  }
+
+  bindNudge(downBtn, -1);
+
+  bindNudge(upBtn, 1);
+
   tapBtn.addEventListener('click', () => {
+
     const now = performance.now();
+
     if (taps.length && now - taps[taps.length - 1] > 2000) taps = [];
+
     taps.push(now);
-    if (taps.length > 8) taps.shift();
+
+    if (taps.length > 4) taps.shift();
+
     if (taps.length >= 2) {
+
       const intervals = [];
+
       for (let i = 1; i < taps.length; i++) intervals.push(taps[i] - taps[i - 1]);
+
       const avg = intervals.reduce((a, b) => a + b, 0) / intervals.length;
-      bpmLabel.textContent = Math.round(60000 / avg) + ' BPM · tap to the beat';
+
+      baseBpm = 60000 / avg / Number(slider.value);
+
+      show();
+
     }
+
   });
+
+  show();
+
 }
+
 bindTempo('A');
+
 bindTempo('B');
