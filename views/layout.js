@@ -90,7 +90,7 @@ function page(opts, legacyBody) {
 <main class="wrap">
 ${body}
 </main>
-<footer class="foot">backMyspace · old school meets new school · conection over content</footer>
+<footer class="foot">backMyspace · old school meets new school · philosophy: connections</footer>
 <script src="/app.js"></script>
 </body>
 </html>`;
