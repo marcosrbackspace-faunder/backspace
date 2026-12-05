@@ -61,6 +61,7 @@ function page(opts, legacyBody) {
       <a href="/dj" class="${active === 'dj' ? 'on' : ''}">DJ Mixer</a>
       <a href="/bulletins" class="${active === 'bulletins' ? 'on' : ''}">Bulletins</a>
       <a href="/messages" class="${active === 'messages' ? 'on' : ''}">Messages</a>
+      <form class="nav-search" method="get" action="/search"><input name="q" placeholder="Search members" autocomplete="off"><button type="submit">Search</button></form>
       <span class="nav-right">
         <a href="/u/${esc(user.username)}" class="${active === 'profile' ? 'on' : ''}">@${esc(user.username)}</a>
         <a href="/settings" class="${active === 'settings' ? 'on' : ''}">Settings</a>

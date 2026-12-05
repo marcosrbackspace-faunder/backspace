@@ -21,3 +21,18 @@
   width:30px; height:30px; border-radius:50%;
   background:var(--accent, #3b82f6); border:2px solid #fff;
 }
+
+/* ===== Member search (appended 2026-12-04) ===== */
+.nav-search { display:inline-flex; gap:6px; align-items:center; }
+.nav-search input { min-height:36px; border-radius:8px; padding:0 10px; }
+.nav-search button { min-height:36px; border-radius:8px; font-weight:700; }
+.search-form { display:flex; gap:8px; margin:14px 0; }
+.search-form input { flex:1; min-height:48px; border-radius:10px; padding:0 12px; font-size:1rem; }
+.search-form button { min-height:48px; padding:0 18px; border-radius:10px; font-weight:700; }
+.search-results { list-style:none; padding:0; margin:0; }
+.search-hit {
+  display:flex; align-items:center; gap:12px;
+  padding:12px 8px; border-bottom:1px solid rgba(255,255,255,.07);
+}
+.search-hit-main { flex:1; display:flex; flex-direction:column; }
+.btn-link { font-weight:700; }

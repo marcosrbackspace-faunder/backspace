@@ -48,6 +48,8 @@ const { profilePage, settingsPage } = require('./views/profile');
 const { bulletinsPage, inboxPage, threadPage } = require('./views/social');
 const { djPage } = require('./views/dj');
 
+const { searchPage } = require('./views/search');
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -65,6 +67,11 @@ app.use(session({
 const Q = {
   userById: db.prepare('SELECT * FROM users WHERE id = ?'),
   userByUsername: db.prepare('SELECT * FROM users WHERE username = ?'),
+
+  searchUsers: db.prepare(`
+    SELECT id, username, display_name, avatar_path FROM users
+    WHERE username LIKE ? OR display_name LIKE ?
+    ORDER BY username ASC LIMIT 25`),
   insertUser: db.prepare('INSERT INTO users (username, password_hash, display_name) VALUES (?, ?, ?)'),
   updateProfile: db.prepare('UPDATE users SET display_name = ?, bio = ?, theme_color = ?, song_title = ?, song_url = ?, bg_url = ? WHERE id = ?'),
   updateAvatar: db.prepare('UPDATE users SET avatar_path = ?, avatar_data = ?, avatar_mime = ? WHERE id = ?'),
@@ -405,6 +412,17 @@ app.post('/dj/upload', requireLogin, trackUpload.single('track'), (req, res) => 
   addTrack.run(req.session.userId, title, req.file.buffer, req.file.mimetype, 0);
   res.redirect('/dj');
 });
+
+app.get('/search', requireLogin, (req, res) => {
+
+  const q = String(req.query.q || '').trim().slice(0, 40);
+
+  const results = q ? Q.searchUsers.all('%' + q + '%', '%' + q + '%') : [];
+
+  res.send(searchPage(req.user, q, results));
+
+});
+
 
 app.get('/dj', requireLogin, (req, res) => {
   res.send(djPage(req.user, allTracks.all()));
